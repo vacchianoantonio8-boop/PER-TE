@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PER TE</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="PER TE">
+    <meta property="og:description" content="Ho un segreto per te... Apri e gratta!">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top, #fdf8f5 0%, #f5ebe6 50%, #eadbd3 100%);
+            min-height: 100vh;
+            color: #4a3b36;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-serif-wedding {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .rose-gold-text {
+            background: linear-gradient(135deg, #9e6b55 0%, #c88d74 45%, #8a5640 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .wedding-ticket {
+            background: linear-gradient(160deg, #fffdfb 0%, #fcf5f0 60%, #f8ebe3 100%);
+            border: 2px solid #d4a38d;
+            box-shadow:
+                0 25px 50px -12px rgba(138, 86, 64, 0.22),
+                0 0 0 6px #fffdfb,
+                0 0 0 7px rgba(212, 163, 141, 0.45);
+            position: relative;
+        }
+
+        .inner-border {
+            border: 1px solid rgba(200, 141, 116, 0.35);
+        }
+
+        .scratch-area-wrapper {
+            position: relative;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: inset 0 2px 10px rgba(138, 86, 64, 0.15), 0 8px 20px rgba(138, 86, 64, 0.12);
+            border: 2px solid #d4a38d;
+            background: #fffaf7;
+            touch-action: none;
+        }
+
+        #scratch-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            cursor: crosshair;
+            touch-action: none;
+            transition: opacity 0.5s ease;
+        }
+
+        @keyframes softGlow {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(212, 163, 141, 0.5);
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 18px 4px rgba(212, 163, 141, 0.7);
+            }
+        }
+
+        .winning-cell {
+            animation: softGlow 1.8s infinite ease-in-out;
+            background: linear-gradient(135deg, #fff5f0, #fce7dd) !important;
+            border-color: #c88d74 !important;
+        }
+
+        .btn-rose-gold {
+            background: linear-gradient(135deg, #c88d74 0%, #b07259 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(176, 114, 89, 0.35);
+            transition: all 0.2s ease;
+        }
+        .btn-rose-gold:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .btn-whatsapp {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(37, 211, 102, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-sage {
+            background: linear-gradient(135deg, #8da399 0%, #6f877c 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(111, 135, 124, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <div class="w-full max-w-md flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-1.5 text-xs font-medium text-[#8a5640]/80">
+            <span>🕊️</span>
+            <span id="mode-indicator">Edizione Speciale Matrimonio</span>
+        </div>
+        <button id="sound-toggle" class="p-2 rounded-full bg-white/80 hover:bg-white border border-[#d4a38d]/40 text-[#8a5640] shadow-sm transition" title="Attiva/Disattiva Suoni">
+            <span id="sound-icon" class="text-base">🔊</span>
+        </button>
+    </div>
+
+    <!-- EDITOR -->
+    <section id="creator-panel" class="w-full max-w-md bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-[#d4a38d]/50 shadow-xl mb-6 hidden">
+        <div class="text-center mb-5">
+            <span class="inline-block text-[11px] uppercase tracking-[0.2em] text-[#b07259] font-semibold mb-1">Personalizza la sorpresa</span>
+            <h2 class="font-serif-wedding text-2xl sm:text-3xl font-bold rose-gold-text">Crea il Biglietto</h2>
+            <p class="text-xs text-[#6e5a54] mt-1">Compila i dettagli e genera il link da inviare su WhatsApp.</p>
+        </div>
+
+        <form id="customizer-form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Nome di tua sorella *</label>
+                <input type="text" id="input-name" placeholder="Es. Giulia"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Data del Matrimonio (opzionale)</label>
+                <input type="text" id="input-date" placeholder="Es. 20 Settembre 2026"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Messaggio affettuoso</label>
+                <textarea id="input-msg" rows="3" placeholder="Scrivi qui il tuo messaggio speciale..."
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition resize-none"></textarea>
+            </div>
+
+            <div class="pt-2 flex flex-col gap-2.5">
+                <button type="button" id="preview-btn" class="btn-rose-gold w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2">
+                    <span>✨</span> Aggiorna Anteprima Biglietto
+                </button>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="whatsapp-share-btn" class="btn-whatsapp py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>💬</span> Invia su WhatsApp
+                    </button>
+                    <button type="button" id="copy-link-btn" class="btn-sage py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>🔗</span> Copia Link
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div id="toast-msg" class="hidden mt-3 p-2.5 rounded-xl bg-[#eef5f0] border border-[#8da399] text-[#3
